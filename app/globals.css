@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f2f4f6;
+  --card: #ffffff;
+  --ink: #191f28;
+  --sub: #6b7684;
+  --faint: #b0b8c1;
+  --line: #e5e8eb;
+  --field: #f2f4f6;
+  --primary: #3182f6;
+  --primary-soft: #e8f3ff;
+  --danger: #f04452;
+  --danger-soft: #ffeeee;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101013;
+    --card: #1c1c21;
+    --ink: #f2f4f6;
+    --sub: #9ea4ab;
+    --faint: #5c636b;
+    --line: #2c2c33;
+    --field: #26262c;
+    --primary: #4c95fc;
+    --primary-soft: #1b2a40;
+    --danger: #ff5c6a;
+    --danger-soft: #3a1e22;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-sub: var(--sub);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo",
+    "Malgun Gothic", sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Amounts line up when every digit has the same width. */
+.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.5;
+}

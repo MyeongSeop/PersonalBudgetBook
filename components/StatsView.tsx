@@ -172,7 +172,7 @@ export default function StatsView() {
               </ResponsiveContainer>
             </div>
             {/* Tappable list doubles as the chart's table view and a big touch target on phones. */}
-            <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+            <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] lg:flex-wrap">
               {[...series].reverse().map((p) => (
                 <button
                   key={p.key}

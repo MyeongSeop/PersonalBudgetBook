@@ -235,9 +235,9 @@ function Month({
 
 function Stat({ label, value, extra, desktop = false }: { label: string; value: string; extra?: string; desktop?: boolean }) {
   return (
-    <div className={`px-3 text-center ${desktop ? "hidden lg:block" : ""}`}>
+    <div className={`px-3 text-center lg:px-2 ${desktop ? "hidden lg:block" : ""}`}>
       <p className="text-xs font-semibold text-sub lg:text-[13px]">{label}</p>
-      <p className="num mt-1 text-[15px] font-bold lg:text-xl">{value}</p>
+      <p className="num mt-1 text-[15px] font-bold lg:whitespace-nowrap lg:text-base xl:text-lg">{value}</p>
       {extra && <p className="num text-[11px] font-semibold text-primary lg:text-xs">{extra}</p>}
     </div>
   );
@@ -272,7 +272,7 @@ function DailyChart({ data, budget }: { data: MonthData; budget: number }) {
                 ) : null
               }
             />
-            {perDay > 0 && <ReferenceLine y={perDay} stroke="var(--faint)" strokeDasharray="4 4" />}
+            {perDay > 0 && <ReferenceLine y={perDay} ifOverflow="extendDomain" stroke="var(--faint)" strokeDasharray="4 4" />}
             <RBar dataKey="total" radius={[4, 4, 0, 0]} maxBarSize={18}>
               {days.map((d) => (
                 <Cell key={d.day} fill={perDay > 0 && d.total > perDay ? "var(--danger)" : "var(--primary)"} />

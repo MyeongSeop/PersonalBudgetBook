@@ -9,6 +9,7 @@ import {
   inPeriod,
   periodLabel,
   periodTotals,
+  shortWon,
   sortTx,
   thisMonth,
   won,
@@ -17,8 +18,6 @@ import {
   type StatTx,
 } from "@/lib/calc";
 import { Bar, Card, CardTitle, ErrorCard, Segmented, Skeleton } from "@/components/ui";
-
-const shortWon = (n: number) => (n >= 100_000_000 ? `${+(n / 100_000_000).toFixed(1)}억` : n >= 10_000 ? `${Math.round(n / 10_000)}만` : String(n));
 
 export default function StatsView() {
   const [txs, setTxs] = useState<StatTx[] | null>(null);
@@ -46,7 +45,13 @@ export default function StatsView() {
   const cats = useMemo(() => categoryTotals(periodTxs), [periodTxs]);
   const periodTotal = cats.reduce((s, c) => s + c.total, 0);
   const detail = useMemo(
-    () => (category ? sortTx(periodTxs.filter((t) => t.category === category), order) : []),
+    () =>
+      category
+        ? sortTx(
+            periodTxs.filter((t) => t.category === category),
+            order,
+          )
+        : [],
     [periodTxs, category, order],
   );
 
@@ -55,9 +60,17 @@ export default function StatsView() {
     setCategory(null);
   }
 
+  // Desktop-only summary numbers.
+  const withSpend = series.filter((p) => p.total > 0);
+  const avg = withSpend.length ? Math.round(withSpend.reduce((a, p) => a + p.total, 0) / withSpend.length) : 0;
+  const peak = withSpend.reduce<(typeof series)[number] | null>((a, p) => (!a || p.total > a.total ? p : a), null);
+  const idx = series.findIndex((p) => p.key === period);
+  const prevTotal = idx > 0 ? series[idx - 1].total : null;
+  const change = prevTotal ? Math.round(((periodTotal - prevTotal) / prevTotal) * 100) : null;
+
   return (
-    <main className="mx-auto max-w-lg space-y-3 px-4 pb-32 pt-[max(1.25rem,env(safe-area-inset-top))]">
-      <h1 className="py-2 text-xl font-bold">통계</h1>
+    <main className="mx-auto max-w-lg space-y-3 px-4 pb-32 pt-[max(1.25rem,env(safe-area-inset-top))] lg:max-w-6xl lg:space-y-4 lg:px-8 lg:pb-12 lg:pt-8">
+      <h1 className="py-2 text-xl font-bold lg:text-2xl">통계</h1>
 
       {error ? (
         <ErrorCard message={error} onRetry={load} />
@@ -67,7 +80,7 @@ export default function StatsView() {
         <>
           <Card>
             <Segmented
-              className="mb-5"
+              className="mb-5 lg:max-w-xs"
               value={mode}
               onChange={(m) => {
                 setMode(m);
@@ -79,8 +92,19 @@ export default function StatsView() {
                 { value: "year", label: "연별" },
               ]}
             />
-            <CardTitle>{mode === "month" ? "최근 12개월 지출" : "연도별 지출"}</CardTitle>
-            <div className="-ml-2 h-56 cursor-pointer">
+            <CardTitle
+              right={
+                avg > 0 && (
+                  <span className="num hidden text-sm font-semibold text-sub lg:inline">
+                    {mode === "month" ? "월" : "연"} 평균 {won(avg)}
+                    {peak && ` · 최고 ${periodLabel(peak.key)} ${won(peak.total)}`}
+                  </span>
+                )
+              }
+            >
+              {mode === "month" ? "최근 12개월 지출" : "연도별 지출"}
+            </CardTitle>
+            <div className="-ml-2 h-56 cursor-pointer lg:h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={series}
@@ -97,8 +121,20 @@ export default function StatsView() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke="var(--line)" />
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: "var(--sub)", fontSize: 12 }} interval="preserveStartEnd" />
-                  <YAxis tickFormatter={shortWon} tickLine={false} axisLine={false} width={44} tick={{ fill: "var(--sub)", fontSize: 12 }} />
+                  <XAxis
+                    dataKey="label"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: "var(--sub)", fontSize: 12 }}
+                    interval="preserveStartEnd"
+                  />
+                  <YAxis
+                    tickFormatter={shortWon}
+                    tickLine={false}
+                    axisLine={false}
+                    width={44}
+                    tick={{ fill: "var(--sub)", fontSize: 12 }}
+                  />
                   <Tooltip
                     cursor={{ stroke: "var(--faint)", strokeDasharray: "3 3" }}
                     content={({ active, payload }) =>
@@ -151,64 +187,95 @@ export default function StatsView() {
             {!period && <p className="mt-3 text-center text-sm text-sub">그래프나 기간을 누르면 카테고리별 내역을 볼 수 있어요</p>}
           </Card>
 
-          {period && !category && (
-            <Card>
-              <CardTitle right={<span className="num font-bold">{won(periodTotal)}</span>}>{periodLabel(period)} 카테고리별</CardTitle>
-              {cats.length === 0 ? (
-                <p className="py-6 text-center text-sub">이 기간에는 지출이 없어요</p>
-              ) : (
-                <ul className="space-y-1">
-                  {cats.map((c) => (
-                    <li key={c.category}>
-                      <button onClick={() => setCategory(c.category)} className="-mx-2 w-[calc(100%+1rem)] rounded-xl px-2 py-2.5 text-left hover:bg-field">
-                        <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                          <span className="font-semibold">
-                            {c.category} <span className="text-xs font-medium text-sub">{c.count}건</span>
-                          </span>
-                          <span className="num">
-                            <b>{won(c.total)}</b>
-                            <span className="ml-1.5 text-sm text-sub">{Math.round((c.total / periodTotal) * 100)}%</span>
-                          </span>
-                        </div>
-                        <Bar ratio={c.total / cats[0].total} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          )}
+          {/* Phone: category list, then detail replaces it. Desktop: both side by side. */}
+          {period && (
+            <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+              <Card className={category ? "hidden lg:block" : ""}>
+                <CardTitle
+                  right={
+                    <span className="text-right">
+                      <b className="num">{won(periodTotal)}</b>
+                      {change != null && (
+                        <span className={`num ml-2 hidden text-sm font-semibold lg:inline ${change > 0 ? "text-danger" : "text-primary"}`}>
+                          {mode === "month" ? "전월" : "전년"} 대비 {change > 0 ? "+" : ""}
+                          {change}%
+                        </span>
+                      )}
+                    </span>
+                  }
+                >
+                  {periodLabel(period)} 카테고리별
+                </CardTitle>
+                {cats.length === 0 ? (
+                  <p className="py-6 text-center text-sub">이 기간에는 지출이 없어요</p>
+                ) : (
+                  <ul className="space-y-1">
+                    {cats.map((c) => (
+                      <li key={c.category}>
+                        <button
+                          onClick={() => setCategory(c.category)}
+                          aria-pressed={category === c.category}
+                          className={`-mx-2 w-[calc(100%+1rem)] rounded-xl px-2 py-2.5 text-left hover:bg-field ${category === c.category ? "bg-field" : ""}`}
+                        >
+                          <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                            <span className="font-semibold">
+                              {c.category} <span className="text-xs font-medium text-sub">{c.count}건</span>
+                            </span>
+                            <span className="num">
+                              <b>{won(c.total)}</b>
+                              <span className="ml-1.5 text-sm text-sub">{Math.round((c.total / periodTotal) * 100)}%</span>
+                            </span>
+                          </div>
+                          <Bar ratio={c.total / cats[0].total} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
 
-          {period && category && (
-            <Card>
-              <button onClick={() => setCategory(null)} className="mb-3 flex items-center gap-1 text-sm font-semibold text-sub">
-                <span aria-hidden>‹</span> 카테고리 목록
-              </button>
-              <CardTitle right={<span className="num font-bold">{won(detail.reduce((s, t) => s + t.amount, 0))}</span>}>
-                {category} · {periodLabel(period)}
-              </CardTitle>
-              <Segmented
-                className="mb-3"
-                value={order}
-                onChange={setOrder}
-                options={[
-                  { value: "desc", label: "높은 순" },
-                  { value: "asc", label: "낮은 순" },
-                  { value: "time", label: "최신 순" },
-                ]}
-              />
-              <ul className="divide-y divide-line">
-                {detail.map((t) => (
-                  <li key={t.id} className="flex items-center gap-3 py-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{t.memo || <span className="text-faint">메모 없음</span>}</p>
-                      <p className="text-xs text-sub">{mode === "year" ? `${t.date.slice(0, 4)}년 ` : ""}{dayLabel(t.date)}</p>
-                    </div>
-                    <span className="num shrink-0 font-bold">{won(t.amount)}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+              {category ? (
+                <Card>
+                  <button
+                    onClick={() => setCategory(null)}
+                    className="mb-3 flex items-center gap-1 text-sm font-semibold text-sub lg:hidden"
+                  >
+                    <span aria-hidden>‹</span> 카테고리 목록
+                  </button>
+                  <CardTitle right={<span className="num font-bold">{won(detail.reduce((s, t) => s + t.amount, 0))}</span>}>
+                    {category} · {periodLabel(period)}
+                  </CardTitle>
+                  <Segmented
+                    className="mb-3"
+                    value={order}
+                    onChange={setOrder}
+                    options={[
+                      { value: "desc", label: "높은 순" },
+                      { value: "asc", label: "낮은 순" },
+                      { value: "time", label: "최신 순" },
+                    ]}
+                  />
+                  <ul className="divide-y divide-line">
+                    {detail.map((t) => (
+                      <li key={t.id} className="flex items-center gap-3 py-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold">{t.memo || <span className="text-faint">메모 없음</span>}</p>
+                          <p className="text-xs text-sub">
+                            {mode === "year" ? `${t.date.slice(0, 4)}년 ` : ""}
+                            {dayLabel(t.date)}
+                          </p>
+                        </div>
+                        <span className="num shrink-0 font-bold">{won(t.amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              ) : (
+                cats.length > 0 && (
+                  <Card className="hidden py-16 text-center text-sub lg:block">왼쪽에서 카테고리를 고르면 상세 내역이 보여요</Card>
+                )
+              )}
+            </div>
           )}
         </>
       )}

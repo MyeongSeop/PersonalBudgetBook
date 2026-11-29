@@ -57,8 +57,8 @@ export default function SettingsView() {
   const spendable = income - saving;
 
   return (
-    <main className="mx-auto max-w-lg space-y-3 px-4 pb-32 pt-[max(1.25rem,env(safe-area-inset-top))]">
-      <h1 className="py-2 text-xl font-bold">설정</h1>
+    <main className="mx-auto max-w-lg space-y-3 px-4 pb-32 pt-[max(1.25rem,env(safe-area-inset-top))] lg:max-w-5xl lg:space-y-4 lg:px-8 lg:pb-12 lg:pt-8">
+      <h1 className="py-2 text-xl font-bold lg:text-2xl">설정</h1>
 
       {error ? (
         <ErrorCard message={error} onRetry={() => load(true)} />
@@ -68,71 +68,82 @@ export default function SettingsView() {
           <Skeleton className="h-96" />
         </>
       ) : (
-        <>
-          <p className="rounded-2xl bg-primary-soft px-4 py-3 text-sm font-semibold text-primary">
-            저장하면 {monthLabel(month)}부터 적용돼요. 지난달 기록은 바뀌지 않아요.
-          </p>
+        // Desktop: goals form on the left, category management and backup on the right.
+        <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+          <div className="space-y-3 lg:space-y-4">
+            <p className="rounded-2xl bg-primary-soft px-4 py-3 text-sm font-semibold text-primary">
+              저장하면 {monthLabel(month)}부터 적용돼요. 지난달 기록은 바뀌지 않아요.
+            </p>
 
-          <Card>
-            <CardTitle>월 설정</CardTitle>
-            <div className="space-y-3">
-              <Field label="월 수입">
-                <MoneyInput value={income} onChange={setIncome} label="월 수입" />
-              </Field>
-              <Field label="목표 저축 금액">
-                <MoneyInput value={saving} onChange={setSaving} label="목표 저축 금액" />
-              </Field>
-              <div className="flex justify-between rounded-2xl border border-line px-4 py-3 text-sm">
-                <span className="text-sub">쓸 수 있는 돈</span>
-                <b className={`num ${spendable < 0 ? "text-danger" : ""}`}>{won(spendable)}</b>
+            <Card>
+              <CardTitle>월 설정</CardTitle>
+              <div className="space-y-3">
+                <Field label="월 수입">
+                  <MoneyInput value={income} onChange={setIncome} label="월 수입" />
+                </Field>
+                <Field label="목표 저축 금액">
+                  <MoneyInput value={saving} onChange={setSaving} label="목표 저축 금액" />
+                </Field>
+                <div className="flex justify-between rounded-2xl border border-line px-4 py-3 text-sm">
+                  <span className="text-sub">쓸 수 있는 돈</span>
+                  <b className={`num ${spendable < 0 ? "text-danger" : ""}`}>{won(spendable)}</b>
+                </div>
               </div>
+            </Card>
+
+            <Card>
+              <CardTitle
+                right={
+                  <span className={`num text-sm font-semibold ${goalSum > spendable ? "text-danger" : "text-sub"}`}>
+                    합계 {won(goalSum)}
+                  </span>
+                }
+              >
+                카테고리별 소비 목표
+              </CardTitle>
+              {goalSum > spendable && (
+                <p className="-mt-2 mb-3 text-xs font-semibold text-danger">
+                  목표 합계가 쓸 수 있는 돈보다 {won(goalSum - spendable)} 많아요
+                </p>
+              )}
+              <ul className="space-y-2">
+                {categories.map((c) => (
+                  <li key={c.id} className="grid grid-cols-[6rem_1fr] items-center gap-3">
+                    <span className="truncate font-semibold">{c.name}</span>
+                    <MoneyInput
+                      value={goals[c.id] ?? 0}
+                      onChange={(n) => setGoals((g) => ({ ...g, [c.id]: n }))}
+                      label={`${c.name} 목표`}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+
+            <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 lg:bottom-6">
+              {saveError && <p className="mb-2 rounded-xl bg-danger-soft px-4 py-2 text-sm font-semibold text-danger">{saveError}</p>}
+              <button
+                onClick={save}
+                disabled={status === "saving"}
+                className="w-full rounded-2xl bg-primary py-4 text-[17px] font-bold text-white shadow-lg shadow-primary/20 disabled:opacity-50"
+              >
+                {status === "saving" ? "저장 중…" : status === "saved" ? "저장했어요 ✓" : "설정 저장"}
+              </button>
             </div>
-          </Card>
-
-          <Card>
-            <CardTitle
-              right={
-                <span className={`num text-sm font-semibold ${goalSum > spendable ? "text-danger" : "text-sub"}`}>
-                  합계 {won(goalSum)}
-                </span>
-              }
-            >
-              카테고리별 소비 목표
-            </CardTitle>
-            {goalSum > spendable && (
-              <p className="-mt-2 mb-3 text-xs font-semibold text-danger">목표 합계가 쓸 수 있는 돈보다 {won(goalSum - spendable)} 많아요</p>
-            )}
-            <ul className="space-y-2">
-              {categories.map((c) => (
-                <li key={c.id} className="grid grid-cols-[6rem_1fr] items-center gap-3">
-                  <span className="truncate font-semibold">{c.name}</span>
-                  <MoneyInput value={goals[c.id] ?? 0} onChange={(n) => setGoals((g) => ({ ...g, [c.id]: n }))} label={`${c.name} 목표`} />
-                </li>
-              ))}
-            </ul>
-          </Card>
-
-          <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10">
-            {saveError && <p className="mb-2 rounded-xl bg-danger-soft px-4 py-2 text-sm font-semibold text-danger">{saveError}</p>}
-            <button
-              onClick={save}
-              disabled={status === "saving"}
-              className="w-full rounded-2xl bg-primary py-4 text-[17px] font-bold text-white shadow-lg shadow-primary/20 disabled:opacity-50"
-            >
-              {status === "saving" ? "저장 중…" : status === "saved" ? "저장했어요 ✓" : "설정 저장"}
-            </button>
           </div>
 
-          <CategoryManager categories={categories} onChange={() => load(false)} />
+          <div className="space-y-3 lg:space-y-4">
+            <CategoryManager categories={categories} onChange={() => load(false)} />
 
-          <Card>
-            <CardTitle>백업</CardTitle>
-            <p className="mb-3 text-sm text-sub">모든 내역을 엑셀에서 열 수 있는 CSV 파일로 받아요.</p>
-            <a href="/api/export" className="block rounded-2xl bg-field py-3.5 text-center font-bold">
-              CSV 내보내기
-            </a>
-          </Card>
-        </>
+            <Card>
+              <CardTitle>백업</CardTitle>
+              <p className="mb-3 text-sm text-sub">모든 내역을 엑셀에서 열 수 있는 CSV 파일로 받아요.</p>
+              <a href="/api/export" className="block rounded-2xl bg-field py-3.5 text-center font-bold">
+                CSV 내보내기
+              </a>
+            </Card>
+          </div>
+        </div>
       )}
     </main>
   );

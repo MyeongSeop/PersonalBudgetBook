@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full">
-        {children}
+        <div className="lg:pl-60">{children}</div>
         <Nav />
       </body>
     </html>

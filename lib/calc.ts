@@ -9,7 +9,9 @@ export type Mode = "month" | "year";
 export type SortOrder = "desc" | "asc" | "time";
 
 export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
-export const withCommas = (n: number) => (n ? n.toLocaleString("ko-KR") : "");
+export const shortWon = (n: number) =>
+  n >= 100_000_000 ? `${+(n / 100_000_000).toFixed(1)}억` : n >= 10_000 ? `${Math.round(n / 10_000)}만` : String(n);
+export const withCommas =(n: number) => (n ? n.toLocaleString("ko-KR") : "");
 export const parseAmount = (s: string) => Number(s.replace(/[^\d]/g, "").slice(0, 13)) || 0;
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -47,6 +49,27 @@ export function summarize(d: MonthData) {
       return { ...c, spent: s, remaining: c.goal - s };
     });
   return { spent, extraIncome, budget, available: budget - spent, categories };
+}
+
+export const daysInMonth = (month: string) => new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+
+// Spending pace for a month as of `todayStr`: past months count every day, future months none.
+export function pace(month: string, spent: number, available: number, todayStr: string) {
+  const total = daysInMonth(month);
+  const cur = todayStr.slice(0, 7);
+  const elapsed = month < cur ? total : month > cur ? 0 : Number(todayStr.slice(8, 10));
+  const left = total - elapsed + (month === cur ? 1 : 0); // today still counts as a day you can spend
+  return {
+    dailyAvg: elapsed ? Math.round(spent / elapsed) : 0,
+    dailyAllowance: left > 0 && month >= cur ? Math.max(0, Math.floor(available / left)) : null,
+    daysLeft: month >= cur ? left : 0,
+  };
+}
+
+export function dailyTotals(month: string, txs: Tx[]) {
+  const days = Array.from({ length: daysInMonth(month) }, (_, i) => ({ day: i + 1, total: 0 }));
+  for (const t of txs) if (t.kind === "expense") days[Number(t.date.slice(8, 10)) - 1].total += t.amount;
+  return days;
 }
 
 export function groupByDate(txs: Tx[]) {

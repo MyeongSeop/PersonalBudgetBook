@@ -16,16 +16,23 @@ const TABS = [
 export default function Nav() {
   const path = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <ul className="mx-auto flex max-w-lg">
+    // Phone: bottom tab bar. Desktop (lg+): left sidebar.
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:inset-y-0 lg:right-auto lg:w-60 lg:border-r lg:border-t-0 lg:bg-card lg:px-4 lg:py-8">
+      <p className="mb-8 hidden items-center gap-2 px-3 text-xl font-extrabold lg:flex">
+        <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary text-base text-white">₩</span>
+        가계부
+      </p>
+      <ul className="mx-auto flex max-w-lg lg:flex-col lg:gap-1">
         {TABS.map((t) => {
           const active = t.href === "/" ? path === "/" : path.startsWith(t.href);
           return (
-            <li key={t.href} className="flex-1">
+            <li key={t.href} className="flex-1 lg:flex-none">
               <Link
                 href={t.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${active ? "text-ink" : "text-faint"}`}
+                className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold lg:flex-row lg:gap-3 lg:rounded-xl lg:px-3 lg:py-3 lg:text-[15px] ${
+                  active ? "text-ink lg:bg-field" : "text-faint lg:text-sub lg:hover:bg-field"
+                }`}
               >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d={t.icon} />

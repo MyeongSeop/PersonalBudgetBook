@@ -115,8 +115,8 @@ function Month({
   onEdit: (tx: Tx) => void;
 }) {
   const s = summarize(data);
-  const over = s.available < 0;
   const noSettings = data.income === 0 && data.savingGoal === 0;
+  const over = !noSettings && s.available < 0; // without a budget set, spending isn't "over" anything
   const catName = new Map(data.categories.map((c) => [c.id, c.name]));
   const active = data.categories.filter((c) => !c.archived);
   const days = groupByDate(data.transactions);
@@ -124,14 +124,20 @@ function Month({
   return (
     <>
       <section className={`rounded-3xl p-6 text-white ${over ? "bg-danger" : "bg-primary"}`}>
-        <p className="text-[15px] font-semibold opacity-85">{over ? "예산을 넘었어요" : "이번 달 쓸 수 있는 돈"}</p>
-        <p className="num mt-1 text-[34px] font-extrabold leading-tight">{won(Math.abs(s.available))}</p>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/25">
-          <div className="h-full rounded-full bg-white" style={{ width: `${s.budget > 0 ? Math.min(100, (s.spent / s.budget) * 100) : over ? 100 : 0}%` }} />
-        </div>
-        <p className="num mt-2 text-sm opacity-85">
-          예산 {won(s.budget)} 중 {won(s.spent)} 사용
+        <p className="text-[15px] font-semibold opacity-85">
+          {noSettings ? "이번 달 지출" : over ? "예산을 넘었어요" : "이번 달 쓸 수 있는 돈"}
         </p>
+        <p className="num mt-1 text-[34px] font-extrabold leading-tight">{won(noSettings ? s.spent : Math.abs(s.available))}</p>
+        {!noSettings && (
+          <>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/25">
+              <div className="h-full rounded-full bg-white" style={{ width: `${s.budget > 0 ? Math.min(100, (s.spent / s.budget) * 100) : over ? 100 : 0}%` }} />
+            </div>
+            <p className="num mt-2 text-sm opacity-85">
+              예산 {won(s.budget)} 중 {won(s.spent)} 사용
+            </p>
+          </>
+        )}
       </section>
 
       <Card className="grid grid-cols-3 divide-x divide-line p-0 py-4">

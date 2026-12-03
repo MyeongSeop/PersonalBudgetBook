@@ -37,6 +37,14 @@ manifest와 아이콘 포함. 폰에서 "홈 화면에 추가"하면 앱처럼 �
 - 등록: claude.ai 설정 → 커넥터 → 커스텀 커넥터 추가 → `https://<배포 주소>/api/mcp/<MCP_SECRET>`
 - 주소가 유출되면 Vercel에서 `MCP_SECRET`을 바꾸고 재배포한 뒤 커넥터를 다시 등록
 
+### 결제 문자 자동 기록 (문자함)
+폰(Android, MacroDroid)이 결제 문자 알림을 서버 문자함에 쌓고, Claude가 커넥터로 읽어서 기록한다.
+- 수신: `POST https://<배포 주소>/api/inbox/<MCP_SECRET>`, 본문은 알림 텍스트 그대로(text/plain). 10분 안의 같은 내용은 무시
+- 처리: Claude에게 "문자함 정리해줘" → `list_inbox`로 읽고 `process_inbox`로 반영 (확인 없이)
+- 중복 제거(서버 `lib/inbox.ts`): 같은 날짜·금액·종류의 직접 입력 내역이 있으면 건너뛰고 그 내역에 연결. 같은 금액 여러 건은 개수로 비교
+- 승인 취소: 최근 31일 안의 같은 금액 지출 중 가장 최근 것을 삭제. 같은 묶음 안의 승인+취소는 둘 다 무시
+- 문자 상태: pending → done / duplicate / cancelled / skipped
+
 ## 환경변수 (Vercel)
 
 | 이름 | 용도 |

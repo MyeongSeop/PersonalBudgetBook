@@ -27,6 +27,16 @@ const SCHEMA = [
     category_id INT NOT NULL REFERENCES categories(id),
     amount BIGINT NOT NULL DEFAULT 0,
     PRIMARY KEY (month, category_id))`,
+  // Payment messages forwarded from the phone, waiting for Claude to read them.
+  // status: pending → done | duplicate | cancelled | skipped. tx_id = the entry it produced or matched.
+  `CREATE TABLE IF NOT EXISTS inbox (
+    id SERIAL PRIMARY KEY,
+    body TEXT NOT NULL,
+    received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    status TEXT NOT NULL DEFAULT 'pending',
+    note TEXT NOT NULL DEFAULT '',
+    tx_id INT REFERENCES transactions(id) ON DELETE SET NULL)`,
+  `CREATE INDEX IF NOT EXISTS inbox_status_idx ON inbox (status)`,
 ];
 
 let client: NeonQueryFunction<false, false> | undefined;

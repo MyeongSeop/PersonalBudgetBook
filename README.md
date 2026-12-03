@@ -58,10 +58,10 @@ manifest와 아이콘 포함. 폰에서 "홈 화면에 추가"하면 앱처럼 �
 - `lib/db.ts`: Neon 연결, 첫 요청 때 테이블과 기본 카테고리 자동 생성
 - `lib/queries.ts`: 월 데이터 조회 (웹 API와 커넥터가 같이 사용)
 - `lib/api.ts`: 입력 검증, API 오류 처리
-- `app/api/*`: month, transactions, settings, categories, stats, export, mcp
+- `app/api/*`: month, transactions, settings, categories, stats, export, mcp, inbox
 - `components/*`: 화면. `ClientOnly`로 브라우저에서만 렌더링(사용자 기준 날짜 사용)
 
-DB 테이블: `categories`, `transactions`, `month_settings`(월별 시작 적용), `category_goals`(월별 시작 적용)
+DB 테이블: `categories`, `transactions`, `month_settings`(월별 시작 적용), `category_goals`(월별 시작 적용), `inbox`(폰에서 받은 결제 문자)
 
 ## 실행
 
